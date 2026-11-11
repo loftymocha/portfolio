@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trevor · Home Server &amp; Small-Office IT</title>
+<meta name="description" content="Home server, self-hosting and small-office network setup. Firewalls, VLANs, secure remote access, backups and monitoring, done with a written plan, backups first and plain-English handover docs.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Trevor · Home Server &amp; Small-Office IT">
+<meta property="og:description" content="I set up and fix home servers and small-office networks: firewalls, VLANs, secure remote access, backups and monitoring. Fixed quotes, backups first, documented handover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230D7A73'/%3E%3Cg fill='%23fff'%3E%3Crect x='7' y='8' width='18' height='4' rx='1'/%3E%3Crect x='7' y='14' width='18' height='4' rx='1'/%3E%3Crect x='7' y='20' width='18' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #15202A;
+  --muted: #586773;
+  --line: #D6DEE5;
+  --accent: #0D7A73;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DDEFEC;
+  --code-bg: #E9EEF2;
+  --biz: #2D6DB3;
+  --biz-soft: #E1ECF8;
+  --ok: #2C7A4C;
+  --font-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.625rem, 3.4vw, 2.125rem);
+  --step-4: clamp(2.25rem, 5.6vw, 3.5rem);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1419; --surface: #151D24; --ink: #E2E9EE; --muted: #93A1AC; --line: #26323C;
+    --accent: #3DBFB3; --accent-ink: #06201D; --accent-soft: #15332F; --code-bg: #1A242C;
+    --biz: #6EA7E6; --biz-soft: #172636; --ok: #5CC28A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1419; --surface: #151D24; --ink: #E2E9EE; --muted: #93A1AC; --line: #26323C;
+  --accent: #3DBFB3; --accent-ink: #06201D; --accent-soft: #15332F; --code-bg: #1A242C;
+  --biz: #6EA7E6; --biz-soft: #172636; --ok: #5CC28A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.frame { max-width: 1100px; margin: 0 auto; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-4); font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: var(--step-3); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-weight: 650; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* Top bar */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+.top .frame { display: flex; align-items: center; gap: 16px; min-height: 60px; }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.brand-mark { width: 26px; height: 26px; border-radius: 6px; background: var(--accent); display: grid; align-content: center; gap: 3px; padding: 0 6px; }
+.brand-mark i { display: block; height: 3px; border-radius: 1px; background: var(--accent-ink); }
+.top nav { display: flex; gap: 22px; margin-left: auto; font-size: 0.9375rem; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 0.9375rem; padding: 11px 18px; border-radius: 8px; text-decoration: none; border: 1px solid transparent; white-space: nowrap; transition: transform 120ms ease, background-color 120ms ease; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-ghost { border-color: var(--line); color: var(--ink); background: var(--surface); }
+.top .btn { padding: 8px 14px; }
+@media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+
+main { display: grid; gap: 96px; padding-block: 56px 80px; }
+section { scroll-margin-top: 80px; }
+.sec-head { display: grid; gap: 10px; max-width: 64ch; margin-bottom: 28px; }
+.sec-head p { color: var(--muted); font-size: 1.0625rem; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.hero-copy { display: grid; gap: 22px; }
+.hero .lede { font-size: var(--step-1); max-width: 54ch; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.where { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.9375rem; color: var(--muted); }
+.where span { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+.dot.biz { background: var(--biz); }
+
+/* Hero proof card: a mini rack */
+.rack { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; box-shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(10, 30, 40, 0.35); }
+.rack-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rack-head b { font-family: var(--font-display); }
+.rack-head span { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.units { display: grid; gap: 6px; }
+.unit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); font-size: 0.875rem; }
+.unit .led { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.unit b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.unit span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rack-foot { font-size: 0.8125rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .unit .led { animation: blink 3.2s ease-in-out infinite; }
+  .unit:nth-child(2) .led { animation-delay: .7s; } .unit:nth-child(3) .led { animation-delay: 1.4s; }
+  .unit:nth-child(4) .led { animation-delay: 2.1s; } .unit:nth-child(5) .led { animation-delay: 2.6s; }
+  @keyframes blink { 0%, 86%, 100% { opacity: 1; } 90% { opacity: .35; } }
+}
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 36px; } }
+
+/* Services */
+.track { display: grid; gap: 16px; }
+.track + .track { margin-top: 44px; }
+.track-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.track-head h3 { font-size: var(--step-2); }
+.pill { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pill.biz { background: var(--biz-soft); color: var(--biz); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card-top { display: grid; gap: 4px; }
+.price { font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.biz-track .price { color: var(--biz); }
+.price small { font-weight: 400; color: var(--muted); font-size: 0.8125rem; }
+.card p { font-size: 0.9375rem; color: var(--muted); }
+.card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 5px; font-size: 0.9375rem; }
+.card li::marker { color: var(--accent); }
+.biz-track .card li::marker { color: var(--biz); }
+.card .meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 2px; }
+.card.featured { border-color: var(--biz); box-shadow: inset 0 3px 0 var(--biz); }
+.note { font-size: 0.875rem; color: var(--muted); max-width: 80ch; }
+
+/* Work */
+.work { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.case { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.case .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.case .tags li { font-family: var(--font-mono); font-size: 0.75rem; padding: 2px 8px; border-radius: 5px; background: var(--code-bg); color: var(--muted); }
+.case p { font-size: 0.9375rem; }
+.outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.outcomes div { display: grid; gap: 2px; }
+.outcomes b { font-family: var(--font-mono); font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+.outcomes span { font-size: 0.8125rem; color: var(--muted); line-height: 1.4; }
+.case .more { font-weight: 600; font-size: 0.9375rem; }
+.client-value { font-size: 0.875rem; background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; }
+.client-value b { font-family: var(--font-display); }
+
+/* Process */
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; counter-reset: s; }
+.steps li { counter-increment: s; border-top: 3px solid var(--ink); padding-top: 14px; display: grid; gap: 6px; align-content: start; }
+.steps li::before { content: "0" counter(s); font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+.steps p { font-size: 0.9375rem; color: var(--muted); }
+
+.promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 28px; }
+.promise { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.promise svg { grid-row: span 2; margin-top: 2px; color: var(--accent); }
+.promise b { font-family: var(--font-display); font-weight: 650; }
+.promise span { font-size: 0.875rem; color: var(--muted); }
+
+/* Stack */
+.stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 22px; }
+.stack h4 { font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.chips li { font-size: 0.8125rem; padding: 4px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); }
+
+/* FAQ */
+.faq { display: grid; gap: 8px; max-width: 820px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.faq summary { cursor: pointer; list-style: none; padding: 15px 18px; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-family: var(--font-mono); color: var(--accent); font-weight: 500; }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { padding: 0 18px 16px; color: var(--muted); font-size: 0.9375rem; max-width: 70ch; }
+
+/* Contact */
+.contact { background: var(--ink); color: var(--bg); border-radius: 16px; padding: clamp(24px, 5vw, 48px); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.contact h2 { color: var(--bg); }
+.contact p { color: color-mix(in srgb, var(--bg) 78%, var(--ink)); }
+.contact .btn-primary { background: var(--accent); }
+.contact-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.contact-list a { color: var(--bg); text-decoration: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--bg) 22%, var(--ink)); border-radius: 8px; }
+.contact-list a:hover { border-color: var(--accent); }
+.contact-list span { font-family: var(--font-mono); font-size: 0.8125rem; color: color-mix(in srgb, var(--bg) 65%, var(--ink)); overflow-wrap: anywhere; text-align: right; }
+@media (max-width: 760px) { .contact { grid-template-columns: 1fr; } }
+
+footer { border-top: 1px solid var(--line); padding-block: 20px 36px; font-size: var(--step--1); color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="frame">
+    <a class="brand" href="#top" aria-label="Trevor, home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Trevor
+    </a>
+    <nav aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#work">Work</a>
+      <a href="#process">How I work</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary" href="#contact">Get a quote</a>
+  </div>
+</header>
+
+<div class="frame">
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero-copy">
+      <span class="eyebrow">Home servers · Self-hosting · Small-office networks</span>
+      <h1 id="hero-h">Your server and network, set up properly and written down.</h1>
+      <p class="lede">I set up and fix home servers, self-hosted apps and small-office networks: firewalls, VLANs, secure remote access, backups and monitoring. You get a fixed quote, backups before I change anything, and plain-English docs when I'm done.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#contact">Book a free 15-minute call</a>
+        <a class="btn btn-ghost" href="#work">See my work</a>
+      </div>
+      <div class="where">
+        <span><i class="dot" aria-hidden="true"></i>Remote, anywhere: homelab and self-hosting</span>
+        <span><i class="dot biz" aria-hidden="true"></i>On-site: small businesses in Spokane and the Inland Northwest</span>
+      </div>
+    </div>
+
+    <aside class="rack" aria-label="What I run myself">
+      <div class="rack-head"><b>What I run at home</b><span>live, 24/7</span></div>
+      <div class="units">
+        <div class="unit"><i class="led" aria-hidden="true"></i><span>Network segments (VLANs)</span><b>12</b></div>
+        <div class="unit"><i class="led" aria-hidden="true"></i><span>Containers on one server</span><b>42</b></div>
+        <div class="unit"><i class="led" aria-hidden="true"></i><span>Firewall rules, all from code</span><b>49</b></div>
+        <div class="unit"><i class="led" aria-hidden="true"></i><span>Safety tests passed by my AI ops tool</span><b>15/15</b></div>
+        <div class="unit"><i class="led" aria-hidden="true"></i><span>Whole rack at idle</span><b>~150 W</b></div>
+      </div>
+      <p class="rack-foot">Unraid · OPNsense · UniFi · Docker · Cloudflare · Grafana · local AI</p>
+    </aside>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="services" aria-labelledby="services-h">
+    <div class="sec-head">
+      <span class="eyebrow">Services</span>
+      <h2 id="services-h">Fixed-scope jobs with a price up front</h2>
+      <p>Every job starts with a short call and a written plan. Prices below are starting points. You get an exact quote before any work begins.</p>
+    </div>
+
+    <div class="track">
+      <div class="track-head"><h3>Homelab and self-hosting</h3><span class="pill">Remote</span></div>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top"><span class="price">$60 <small>flat, up to 1 hour</small></span><h4>Quick fix</h4></div>
+          <p>One specific problem: a container that won't start, a broken reverse proxy, Plex not transcoding on the GPU, a permissions mess.</p>
+          <ul><li>Screen-share session you control</li><li>Root cause explained, not just patched</li><li>No fix, no charge</li></ul>
+          <span class="meta">Usually same or next day</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $250</span><h4>Home server build-out</h4></div>
+          <p>Unraid, TrueNAS or plain Docker, set up the way you'd want it after a year of learning the hard way.</p>
+          <ul><li>Media stack: Plex or Jellyfin, *arr apps, hardware transcoding</li><li>Sensible shares, users and permissions</li><li>Automatic backups, with a test restore</li></ul>
+          <span class="meta">2–5 days · includes handover doc</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $150</span><h4>Secure remote access</h4></div>
+          <p>Reach your apps from anywhere without opening ports on your router.</p>
+          <ul><li>Cloudflare Tunnel or Tailscale</li><li>Sign-in in front of every exposed app</li><li>Review of what's already exposed</li></ul>
+          <span class="meta">1–2 days</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $400</span><h4>Firewall and VLAN redesign</h4></div>
+          <p>Split IoT, guests, servers and your own devices so one bad smart plug can't reach your NAS.</p>
+          <ul><li>OPNsense or pfSense with UniFi or other managed switching</li><li>A written plan of every network and allowed flow</li><li>Rollback plan for every step of the cutover</li></ul>
+          <span class="meta">Planned together, cutover in one window</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $200</span><h4>Monitoring and alerts</h4></div>
+          <p>Find out a backup failed or a disk is dying before you lose anything.</p>
+          <ul><li>Grafana, Prometheus or Uptime Kuma</li><li>Alerts to Discord, email or your phone</li><li>Tuned so the alerts are worth reading</li></ul>
+          <span class="meta">2–3 days</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $75</span><h4>Game servers and modpacks</h4></div>
+          <p>Minecraft and other game servers for your friends or community, run from a web panel.</p>
+          <ul><li>Pelican or Pterodactyl panel setup</li><li>Custom modpack built and packaged</li><li>Isolated from the rest of your network</li></ul>
+          <span class="meta">1–3 days</span>
+        </article>
+      </div>
+    </div>
+
+    <div class="track biz-track">
+      <div class="track-head"><h3>Small business</h3><span class="pill biz">On-site or remote</span></div>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top"><span class="price">$150 <small>flat</small></span><h4>Network and backup checkup</h4></div>
+          <p>Two hours on-site and a short written report: what's at risk, what to fix first, and what it would cost.</p>
+          <ul><li>Wi-Fi, router and guest network review</li><li>Are your backups real? I test a restore.</li><li>Prioritised list. No obligation to hire me.</li></ul>
+          <span class="meta">Report within 2 business days</span>
+        </article>
+        <article class="card featured">
+          <div class="card-top"><span class="price">from $150 <small>/ month</small></span><h4>Managed care</h4></div>
+          <p>One person who knows your setup, keeps it healthy and picks up when something breaks.</p>
+          <ul><li>Monitoring with alerts to me, not you</li><li>Monthly backup and update checks</li><li>Included support hours, then a set hourly rate</li></ul>
+          <span class="meta">Month to month · starts after a checkup</span>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="price">from $750</span><h4>Private AI pilot</h4></div>
+          <p>A local AI assistant that runs on your own hardware, for offices that can't send client data to the cloud.</p>
+          <ul><li>Runs offline on a single GPU workstation</li><li>Answers from your own documents</li><li>Hardware sizing and an honest "is it worth it" first</li></ul>
+          <span class="meta">Scoped after a free call</span>
+        </article>
+      </div>
+    </div>
+    <p class="note" style="margin-top:18px">Hourly work outside a package is $45/hour remote and $65/hour on-site, billed in 30-minute steps. On marketplaces like Upwork and Fiverr, the price listed there applies.</p>
+  </section>
+
+  <!-- WORK -->
+  <section id="work" aria-labelledby="work-h">
+    <div class="sec-head">
+      <span class="eyebrow">Work</span>
+      <h2 id="work-h">Projects from my own lab</h2>
+      <p>I run my home network like a small production environment. These write-ups include the numbers and the parts that went wrong.</p>
+    </div>
+    <div class="work">
+      <article class="case">
+        <ul class="tags"><li>OPNsense</li><li>UniFi</li><li>Unraid</li><li>PowerShell</li></ul>
+        <h3>Re-segmenting a live network in one evening</h3>
+        <p>Moved a messy, flat home network to 12 planned segments, with every firewall rule generated from one readable file. A step-by-step runbook gave every phase a way back.</p>
+        <div class="outcomes">
+          <div><b>33/33</b><span>containers back on their planned network</span></div>
+          <div><b>~2 h</b><span>maintenance window</span></div>
+          <div><b>9</b><span>issues caught in my audit, all fixed the same day</span></div>
+        </div>
+        <p class="client-value"><b>For you:</b> the same plan-first, rollback-ready approach for your network or office.</p>
+        <a class="more" href="case-studies.html#cutover">Read the full case study →</a>
+      </article>
+      <article class="case">
+        <ul class="tags"><li>Python</li><li>Prometheus</li><li>Loki</li><li>Local LLM</li></ul>
+        <h3>Sentinel: a private AI that watches the lab</h3>
+        <p>Turns millions of log lines a day into a few plain-English incidents with a proposed fix. Nothing changes until I click Approve, and no data leaves the house.</p>
+        <div class="outcomes">
+          <div><b>~5 s</b><span>to diagnose an incident on a consumer GPU</span></div>
+          <div><b>15/15</b><span>safety tests passed</span></div>
+          <div><b>0</b><span>actions taken without approval</span></div>
+        </div>
+        <p class="client-value"><b>For you:</b> monitoring that tells you what broke and why, and local AI that keeps your data in-house.</p>
+        <a class="more" href="case-studies.html#sentinel">Read the full case study →</a>
+      </article>
+      <article class="case">
+        <ul class="tags"><li>Pelican</li><li>Docker</li><li>Cloudflare</li><li>Modrinth</li></ul>
+        <h3>Game server platform and a custom modpack</h3>
+        <p>Game servers run from a web panel in their own isolated network segment. I built and packaged a custom Minecraft modpack, and patched the Unraid dashboard so it shows each game server by name.</p>
+        <div class="outcomes">
+          <div><b>1 click</b><span>to install the modpack in a launcher</span></div>
+          <div><b>Isolated</b><span>from personal devices and storage</span></div>
+        </div>
+        <p class="client-value"><b>For you:</b> a server your friends or community can join, set up so it can't put your home network at risk.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section id="process" aria-labelledby="process-h">
+    <div class="sec-head">
+      <span class="eyebrow">How I work</span>
+      <h2 id="process-h">No surprises, no lock-in</h2>
+    </div>
+    <ol class="steps">
+      <li><h3>Free 15-minute call</h3><p>You tell me what you have and what you want. If you don't need me, I'll say so.</p></li>
+      <li><h3>Written plan and fixed quote</h3><p>What I'll change, in what order, what it costs, and how we undo it if something goes wrong.</p></li>
+      <li><h3>The work, backups first</h3><p>Configs are saved before anything changes. You can watch along or check in at milestones.</p></li>
+      <li><h3>Handover and 7 days of support</h3><p>A plain-English doc of your setup and passwords handed back to you. Anything I set up that breaks in the first week, I fix free.</p></li>
+    </ol>
+    <div class="promises">
+      <div class="promise">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+        <b>Your access, your keys</b><span>Remote sessions you start and end. Any access I had is removed when we're done.</span>
+      </div>
+      <div class="promise">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <b>Rollback before change</b><span>Every step has a written way back, decided before the work starts.</span>
+      </div>
+      <div class="promise">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+        <b>Documented, not mysterious</b><span>You or the next person can understand and maintain it without me.</span>
+      </div>
+      <div class="promise">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <b>Open, standard tools</b><span>No proprietary boxes or subscriptions you can't leave.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section aria-labelledby="stack-h">
+    <div class="sec-head">
+      <span class="eyebrow">Toolbox</span>
+      <h2 id="stack-h">What I work with</h2>
+    </div>
+    <div class="stack">
+      <div><h4>Network and security</h4><ul class="chips"><li>OPNsense</li><li>pfSense</li><li>UniFi</li><li>VLANs</li><li>WireGuard</li><li>Tailscale</li><li>Cloudflare Tunnel</li><li>Zero Trust access</li></ul></div>
+      <div><h4>Servers and apps</h4><ul class="chips"><li>Unraid</li><li>TrueNAS</li><li>Docker</li><li>Proxmox</li><li>Plex</li><li>Jellyfin</li><li>*arr stack</li><li>Reverse proxies</li></ul></div>
+      <div><h4>Monitoring and backup</h4><ul class="chips"><li>Grafana</li><li>Prometheus</li><li>Loki</li><li>Uptime Kuma</li><li>Restic / Borg</li><li>Discord alerts</li></ul></div>
+      <div><h4>Automation and AI</h4><ul class="chips"><li>PowerShell</li><li>Python</li><li>Bash</li><li>Infrastructure as code</li><li>Ollama</li><li>Local LLMs</li></ul></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faq-h">
+    <div class="sec-head">
+      <span class="eyebrow">FAQ</span>
+      <h2 id="faq-h">Questions people ask first</h2>
+    </div>
+    <div class="faq">
+      <details><summary>How do you get access to my system?</summary><p>For remote jobs, a screen-share or a temporary remote session that you start and can end at any time. I never ask for your main passwords in chat. When the job is done, any access I had is removed, and the handover doc lists everything I changed.</p></details>
+      <details><summary>What if something breaks?</summary><p>Before I change anything, I save the existing configuration and write down how to undo each step. If something I set up breaks within 7 days, I fix it at no charge.</p></details>
+      <details><summary>How does payment work?</summary><p>Through Upwork or Fiverr if you found me there. For direct jobs, small fixes are paid when done. Bigger projects are 50% to start and 50% on handover. Managed care is billed monthly with no long contract.</p></details>
+      <details><summary>I don't know what I need. Can you still help?</summary><p>Yes, that's what the free call is for. Tell me what's annoying you or what you're worried about losing. I'll suggest the smallest thing that fixes it, even if that's something you can do yourself.</p></details>
+      <details><summary>Do you use AI tools?</summary><p>Yes, for writing scripts and documentation faster. I review, test and take responsibility for everything I deliver, and none of your data goes to an AI service without your OK.</p></details>
+      <details><summary>Do you sell hardware?</summary><p>No. I'll recommend what to buy and why, and you buy it directly, so there's no markup and the warranty is yours.</p></details>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="contact" aria-labelledby="contact-h">
+    <div style="display:grid;gap:14px">
+      <h2 id="contact-h">Tell me what you're working with</h2>
+      <p>A sentence or two is enough: your hardware, what's broken or what you want to set up. I reply within one business day.</p>
+      <div><a class="btn btn-primary" href="mailto:hello@trevorlougy.com?subject=Project%20inquiry">Email me</a></div>
+    </div>
+    <ul class="contact-list">
+      <li><a href="mailto:hello@trevorlougy.com?subject=Project%20inquiry">Email <span>hello@trevorlougy.com</span></a></li>
+      <!-- Add these once your profiles are live:
+      <li><a href="https://www.upwork.com/freelancers/YOUR-ID">Upwork <span>Hire me there</span></a></li>
+      <li><a href="https://www.fiverr.com/YOUR-NAME">Fiverr <span>Fixed-price gigs</span></a></li>
+      -->
+      <li><a href="case-studies.html">Full case studies <span>Technical detail →</span></a></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <span>© 2026 Trevor · Home server and small-office IT</span>
+  <span>Lab details on this site are generalized. No client data is shown.</span>
+</footer>
+</div>
+
+</body>
+</html>
