@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://cloudflare-dns.com https://dns.google; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Free business email security check · Trevor</title>
+<meta name="description" content="Free check of your business email domain: can someone send email pretending to be you? Checks SPF, DKIM and DMARC in plain English. Runs in your browser; nothing is saved.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Is your business email easy to fake? Free check">
+<meta property="og:description" content="Type your domain and see, in plain English, whether your email is protected against spoofing. Runs in your browser; nothing is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230D7A73'/%3E%3Cg fill='%23fff'%3E%3Crect x='7' y='8' width='18' height='4' rx='1'/%3E%3Crect x='7' y='14' width='18' height='4' rx='1'/%3E%3Crect x='7' y='20' width='18' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* Same tokens and components as index.html; status colors from case-studies.html. */
+:root {
+  --bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --ink: #15202A;
+  --muted: #586773;
+  --line: #D6DEE5;
+  --accent: #0D7A73;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DDEFEC;
+  --code-bg: #E9EEF2;
+  --biz: #2D6DB3;
+  --biz-soft: #E1ECF8;
+  --ok: #2C7A4C;
+  --warn: #A86F12;
+  --crit: #BB3326;
+  --font-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.625rem, 3.4vw, 2.125rem);
+  --step-4: clamp(2.25rem, 5.6vw, 3.5rem);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1419; --surface: #151D24; --ink: #E2E9EE; --muted: #93A1AC; --line: #26323C;
+    --accent: #3DBFB3; --accent-ink: #06201D; --accent-soft: #15332F; --code-bg: #1A242C;
+    --biz: #6EA7E6; --biz-soft: #172636; --ok: #5CC28A; --warn: #E3AE4B; --crit: #EF7468;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1419; --surface: #151D24; --ink: #E2E9EE; --muted: #93A1AC; --line: #26323C;
+  --accent: #3DBFB3; --accent-ink: #06201D; --accent-soft: #15332F; --code-bg: #1A242C;
+  --biz: #6EA7E6; --biz-soft: #172636; --ok: #5CC28A; --warn: #E3AE4B; --crit: #EF7468;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.frame { max-width: 1100px; margin: 0 auto; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: var(--step-4); font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: var(--step-3); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-weight: 650; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.eyebrow { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Top bar (same as index.html) */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+.top .frame { display: flex; align-items: center; gap: 16px; min-height: 60px; }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.brand-mark { width: 26px; height: 26px; border-radius: 6px; background: var(--accent); display: grid; align-content: center; gap: 3px; padding: 0 6px; }
+.brand-mark i { display: block; height: 3px; border-radius: 1px; background: var(--accent-ink); }
+.top nav { display: flex; gap: 22px; margin-left: auto; font-size: 0.9375rem; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover, .top nav a[aria-current="page"] { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 0.9375rem; padding: 11px 18px; border-radius: 8px; text-decoration: none; border: 1px solid transparent; white-space: nowrap; transition: transform 120ms ease, background-color 120ms ease; font-family: var(--font-body); cursor: pointer; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-ghost { border-color: var(--line); color: var(--ink); background: var(--surface); }
+.btn[disabled] { opacity: 0.6; cursor: progress; transform: none; }
+.top .btn { padding: 8px 14px; }
+@media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+
+main { display: grid; gap: 56px; padding-block: 56px 80px; }
+.sec-head { display: grid; gap: 10px; max-width: 64ch; }
+.sec-head p { color: var(--muted); font-size: 1.0625rem; }
+
+/* Checker form */
+.intro { display: grid; gap: 22px; max-width: 760px; }
+.intro .lede { font-size: var(--step-1); max-width: 60ch; }
+.checker { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; box-shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(10, 30, 40, 0.35); }
+.checker label { font-family: var(--font-display); font-weight: 650; font-size: var(--step-1); }
+.field-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.field-row input { flex: 1 1 260px; min-width: 0; font: inherit; font-family: var(--font-mono); font-size: 1rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 11px 14px; }
+.field-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-row .btn { flex: 0 0 auto; font-size: 1rem; }
+@media (max-width: 480px) { .field-row .btn { flex: 1 1 100%; } }
+.hint { font-size: 0.875rem; color: var(--muted); }
+.privacy { display: flex; gap: 8px; align-items: flex-start; font-size: 0.875rem; color: var(--muted); }
+.privacy svg { flex: none; margin-top: 3px; color: var(--accent); }
+.status-line { font-size: 0.9375rem; min-height: 1.6em; }
+.status-line.error { color: var(--crit); font-weight: 600; }
+
+/* Results */
+#results { display: grid; gap: 28px; scroll-margin-top: 80px; }
+#results:focus { outline: none; }
+.grade { border-radius: 14px; padding: clamp(18px, 4vw, 28px); display: grid; gap: 8px; border: 1px solid var(--line); background: var(--surface); box-shadow: inset 4px 0 0 var(--tone); }
+.grade .eyebrow { color: var(--tone); font-weight: 600; }
+.grade h2 { font-size: var(--step-3); }
+.grade p { color: var(--muted); max-width: 64ch; }
+.tone-good { --tone: var(--ok); } .tone-warn { --tone: var(--warn); } .tone-bad { --tone: var(--crit); } .tone-info { --tone: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 10px; align-content: start; min-width: 0; box-shadow: inset 0 3px 0 var(--tone); }
+.card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.badge { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; color: var(--tone); background: color-mix(in srgb, var(--tone) 13%, transparent); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+.card .finding { font-weight: 600; }
+.card p.meaning { font-size: 0.9375rem; color: var(--muted); }
+.card details { border-top: 1px dashed var(--line); padding-top: 8px; }
+.card summary { cursor: pointer; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+pre.raw { margin: 8px 0 0; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fixes { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+.fixes ol { margin: 0; padding-left: 1.3em; display: grid; gap: 12px; }
+.fixes li::marker { color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
+.fixes .where { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: 4px; }
+.fixes pre.raw { margin-top: 4px; }
+
+/* Explainer */
+.explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.explain div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; }
+.explain b { font-family: var(--font-display); font-weight: 650; }
+.explain span { font-size: 0.875rem; color: var(--muted); }
+
+/* CTA (same as index.html contact block) */
+.contact { background: var(--ink); color: var(--bg); border-radius: 16px; padding: clamp(24px, 5vw, 48px); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.contact h2 { color: var(--bg); }
+.contact p { color: color-mix(in srgb, var(--bg) 78%, var(--ink)); }
+.contact .btn-primary { background: var(--accent); }
+.contact .quiet { font-size: 0.875rem; color: color-mix(in srgb, var(--bg) 62%, var(--ink)); }
+.contact-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.contact-list a { color: var(--bg); text-decoration: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--bg) 22%, var(--ink)); border-radius: 8px; }
+.contact-list a:hover { border-color: var(--accent); }
+.contact-list span { font-family: var(--font-mono); font-size: 0.8125rem; color: color-mix(in srgb, var(--bg) 65%, var(--ink)); overflow-wrap: anywhere; text-align: right; }
+@media (max-width: 760px) { .contact { grid-template-columns: 1fr; } }
+
+footer { border-top: 1px solid var(--line); padding-block: 20px 36px; font-size: var(--step--1); color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="frame">
+    <a class="brand" href="index.html" aria-label="Trevor, home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Trevor
+    </a>
+    <nav aria-label="Main">
+      <a href="index.html#services">Services</a>
+      <a href="index.html#work">Work</a>
+      <a href="check.html" aria-current="page">Email check</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary" href="index.html#contact">Get a quote</a>
+  </div>
+</header>
+
+<div class="frame">
+<main id="top">
+
+  <section class="intro" aria-labelledby="check-h">
+    <span class="eyebrow">Free tool · Business email security</span>
+    <h1 id="check-h">Can someone send email pretending to be you?</h1>
+    <p class="lede">Type your business domain and get a plain-English answer in a few seconds: whether your email is protected against fakes, and exactly what to fix if it isn't.</p>
+
+    <form class="checker" id="check-form" novalidate>
+      <label for="domain">Your business domain or email address</label>
+      <div class="field-row">
+        <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourbusiness.com" aria-describedby="domain-hint">
+        <button class="btn btn-primary" id="check-btn" type="submit">Check</button>
+      </div>
+      <p class="hint" id="domain-hint">For example <code>yourbusiness.com</code>, <code>www.yourbusiness.com</code> or <code>you@yourbusiness.com</code>.</p>
+      <p class="privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span><b>Runs in your browser; nothing is saved.</b> Your browser looks up your domain's public DNS records directly with Cloudflare's public DNS (Google's as a backup). No account, no tracking, and the domain isn't sent to me.</span>
+      </p>
+      <p class="status-line" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="results" aria-labelledby="results-h" tabindex="-1" hidden>
+    <h2 id="results-h" class="visually-hidden">Results</h2>
+    <div id="grade"></div>
+    <div class="cards" id="cards"></div>
+    <div class="fixes" id="fixes"></div>
+
+    <section class="contact" aria-labelledby="cta-h">
+      <div style="display:grid;gap:14px">
+        <h2 id="cta-h">Want it fixed?</h2>
+        <p>Flat $85 per domain, with test emails to prove it works. No passwords needed.</p>
+        <div><a class="btn btn-primary" id="cta-mail" href="mailto:hello@trevorlougy.com?subject=Email%20security%20fix">Email me to fix it</a></div>
+        <p class="quiet">Prefer to do it yourself? The fix list above is yours to keep.</p>
+      </div>
+      <ul class="contact-list">
+        <li><a id="cta-mail-2" href="mailto:hello@trevorlougy.com?subject=Email%20security%20fix">Email <span>hello@trevorlougy.com</span></a></li>
+        <li><a href="index.html#services">Other services <span>Spokane · Inland NW · remote →</span></a></li>
+      </ul>
+    </section>
+  </section>
+
+  <section aria-labelledby="what-h">
+    <div class="sec-head" style="margin-bottom:20px">
+      <span class="eyebrow">What this checks</span>
+      <h2 id="what-h">A few DNS records decide whether your email can be faked</h2>
+      <p>They're settings on your domain, not your computer. Most small businesses have one or two of them half set up.</p>
+    </div>
+    <div class="explain">
+      <div><b>SPF</b><span>A list of the services allowed to send email as your domain (for example Microsoft 365 or Google Workspace).</span></div>
+      <div><b>DKIM</b><span>A digital signature on each email you send, so receivers can tell it really came from you and wasn't changed.</span></div>
+      <div><b>DMARC</b><span>Your instruction to the world: what to do with email that fails those checks. Without it, fakes usually get delivered.</span></div>
+      <div><b>MX</b><span>Where your incoming mail goes, which also tells us who hosts your email.</span></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>© 2026 Trevor · Home server and small-office IT · Spokane and the Inland Northwest · CCNA certified</span>
+  <span>This check reads public DNS only. It can't see inside your mailbox and isn't a full security audit.</span>
+</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- DNS over HTTPS ---------- */
+  const PROVIDERS = [
+    { name: "Cloudflare", url: (n, t) => "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(n) + "&type=" + t, headers: { accept: "application/dns-json" } },
+    { name: "Google", url: (n, t) => "https://dns.google/resolve?name=" + encodeURIComponent(n) + "&type=" + t, headers: {} }
+  ];
+  const TYPE_NUM = { CNAME: 5, MX: 15, TXT: 16 };
+
+  async function dnsQuery(name, type) {
+    let lastErr;
+    for (const p of PROVIDERS) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 7000);
+      try {
+        const r = await fetch(p.url(name, type), { headers: p.headers, signal: ctl.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const j = await r.json();
+        if (typeof j.Status !== "number") throw new Error("Unexpected answer");
+        // 0 = NOERROR, 3 = NXDOMAIN. Anything else (SERVFAIL etc.): try the backup resolver.
+        if (j.Status !== 0 && j.Status !== 3) throw new Error("DNS status " + j.Status);
+        return j;
+      } catch (e) {
+        lastErr = e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw lastErr || new Error("DNS lookup failed");
+  }
+
+  function answersOf(j, type) {
+    return (j.Answer || []).filter(a => a.type === TYPE_NUM[type]).map(a => String(a.data || ""));
+  }
+
+  // Cloudflare returns TXT data quoted ("part1" "part2"); Google returns it unquoted. Normalize both.
+  function txtValue(data) {
+    const s = data.trim();
+    if (!s.startsWith('"')) return s;
+    const parts = [];
+    const re = /"((?:[^"\\]|\\.)*)"/g;
+    let m;
+    while ((m = re.exec(s))) parts.push(m[1].replace(/\\(\d{3})/g, (_, d) => String.fromCharCode(+d)).replace(/\\(.)/g, "$1"));
+    return parts.join("");
+  }
+
+  async function getTxt(name) {
+    const j = await dnsQuery(name, "TXT");
+    return { status: j.Status, records: answersOf(j, "TXT").map(txtValue) };
+  }
+
+  /* ---------- Input ---------- */
+  function normalizeDomain(input) {
+    let s = String(input || "").trim().toLowerCase();
+    if (!s) return null;
+    s = s.replace(/^mailto:/, "");
+    if (s.includes("@") && !/^[a-z][a-z0-9+.-]*:\/\//.test(s)) s = s.slice(s.lastIndexOf("@") + 1);
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");   // scheme
+    s = s.replace(/^[^/?#]*@/, "");                  // user:pass@
+    s = s.replace(/[/?#].*$/, "");                   // path, query, hash
+    s = s.replace(/:\d+$/, "");                      // port
+    s = s.replace(/\.+$/, "").replace(/^www\./, "");
+    if (!s) return null;
+    let host;
+    try { host = new URL("http://" + s).hostname; } catch (e) { return null; }
+    if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(host)) return null;
+    return host;
+  }
+
+  /* ---------- MX ---------- */
+  const MX_PROVIDERS = [
+    ["Google Workspace", /(^|\.)(google\.com|googlemail\.com)$/],
+    ["Microsoft 365", /\.(mail\.protection\.outlook\.com|mx\.microsoft)$|(^|\.)outlook\.com$/],
+    ["GoDaddy", /(^|\.)secureserver\.net$/],
+    ["Zoho", /(^|\.)zoho(mail)?\.(com|eu|in|com\.au|com\.cn|jp)$/],
+    ["Proofpoint", /(^|\.)(pphosted\.com|ppe-hosted\.com|proofpoint\.com)$/],
+    ["Mimecast", /(^|\.)mimecast(-offshore)?\.(com|co\.za)$/],
+    ["IONOS", /(^|\.)(ionos\.[a-z.]+|1and1\.[a-z.]+|perfora\.net|kundenserver\.de)$/],
+    ["Rackspace", /(^|\.)emailsrvr\.com$/]
+  ];
+  const SPF_INCLUDE_FOR = {
+    "Google Workspace": "include:_spf.google.com",
+    "Microsoft 365": "include:spf.protection.outlook.com",
+    "GoDaddy": "include:secureserver.net",
+    "Zoho": "include:zohomail.com",
+    "Rackspace": "include:emailsrvr.com"
+  };
+
+  function parseMx(records) {
+    return records.map(r => {
+      const m = r.trim().match(/^(\d+)\s+(\S+)$/);
+      return m ? { pref: +m[1], host: m[2].replace(/\.$/, "").toLowerCase() } : null;
+    }).filter(Boolean).sort((a, b) => a.pref - b.pref);
+  }
+
+  function detectProvider(mx) {
+    for (const r of mx) for (const [name, re] of MX_PROVIDERS) if (re.test(r.host)) return name;
+    return mx.length ? "another provider" : null;
+  }
+
+  /* ---------- SPF lookup counting (follows include/redirect) ---------- */
+  async function countSpfLookups(record) {
+    const state = { count: 0, missing: [], errors: 0 };
+    const seen = new Set();
+    async function walk(rec, depth) {
+      const follow = [];
+      for (const raw of rec.split(/\s+/).slice(1)) {
+        const t = raw.replace(/^[+\-~?]/, "").toLowerCase();
+        if (/^(a|mx|ptr)([:/]|$)/.test(t) || t.startsWith("exists:")) state.count++;
+        else if (t.startsWith("include:")) { state.count++; follow.push(t.slice(8)); }
+        else if (t.startsWith("redirect=")) { state.count++; follow.push(t.slice(9)); }
+      }
+      if (depth >= 6 || state.count > 25) return;
+      await Promise.all(follow.map(async d => {
+        if (!d || d.includes("%{") || seen.has(d)) return;
+        seen.add(d);
+        try {
+          const { records } = await getTxt(d);
+          const spf = records.filter(r => /^v=spf1(\s|$)/i.test(r.trim()));
+          if (!spf.length) { state.missing.push(d); return; }
+          await walk(spf[0].trim(), depth + 1);
+        } catch (e) { state.errors++; }
+      }));
+    }
+    await walk(record, 0);
+    return state;
+  }
+
+  /* ---------- Checks. Each returns { key, title, tone, finding, meaning, raw, fixes[] } ---------- */
+  // tone: good | warn | bad | info. "info" never affects the overall grade.
+
+  function mxCheck(mxStatus, mx, nullMx, provider) {
+    const raw = mx.length ? mx.map(r => r.pref + " " + r.host).join("\n") : (nullMx ? "0 .  (null MX: this domain says it accepts no mail)" : "(no MX records)");
+    if (!mx.length) {
+      return { key: "mx", title: "Receiving email (MX)", tone: "info",
+        finding: "This domain doesn't appear to receive email.",
+        meaning: "That's fine if you never use it for email. SPF and DMARC still matter, though: without them, anyone can send mail that claims to be from this domain.",
+        raw, fixes: [] };
+    }
+    return { key: "mx", title: "Receiving email (MX)", tone: "good",
+      finding: "Receives email" + (provider && provider !== "another provider" ? " through " + provider + "." : "."),
+      meaning: provider === "another provider"
+        ? "Your incoming mail goes to the server(s) listed below. This check doesn't judge the provider, only the protections around it."
+        : "Your incoming mail is handled by " + provider + ". This tells us which settings your other records should match.",
+      raw, fixes: [] };
+  }
+
+  async function spfCheck(domain, txts, receivesMail, provider) {
+    const spf = txts.filter(t => /^v=spf1(\s|$)/i.test(t.trim()));
+    const base = { key: "spf", title: "Approved senders (SPF)", raw: spf.length ? spf.join("\n\n") : "(no SPF record)", fixes: [] };
+    const starter = receivesMail
+      ? "v=spf1 " + (SPF_INCLUDE_FOR[provider] ? SPF_INCLUDE_FOR[provider] + " " : "") + "-all"
+      : "v=spf1 -all";
+
+    if (!spf.length) {
+      return Object.assign(base, { tone: "bad", finding: "No SPF record.",
+        meaning: receivesMail
+          ? "Nothing tells other mail servers who is allowed to send as you, so fakes are easier and your real mail is more likely to land in spam."
+          : "Because this domain sends no email, it should say so publicly. Otherwise scammers can borrow it.",
+        fixes: [{ text: receivesMail
+            ? "Add an SPF record listing every service that sends email as you." + (SPF_INCLUDE_FOR[provider] ? " A starting point for " + provider + " is below; add any other senders too (website forms, invoicing, newsletters)." : " Ask your email provider for their SPF include and add any other senders (website forms, invoicing, newsletters).")
+            : "Add an SPF record that says this domain never sends email.",
+          host: domain, type: "TXT", value: starter }] });
+    }
+    if (spf.length > 1) {
+      return Object.assign(base, { tone: "bad", finding: "More than one SPF record (" + spf.length + "), which makes SPF invalid.",
+        meaning: "Mail servers treat two SPF records as an error and ignore both, so right now SPF isn't protecting you at all.",
+        fixes: [{ text: "Merge the " + spf.length + " SPF records into a single TXT record that lists all your senders, then delete the extras.", host: domain, type: "TXT" }] });
+    }
+
+    const rec = spf[0].trim();
+    const terms = rec.split(/\s+/).slice(1);
+    const allTerm = terms.find(t => /^[+\-~?]?all$/i.test(t));
+    const hasRedirect = terms.some(t => /^redirect=/i.test(t));
+    const q = allTerm ? (/^[+\-~?]/.test(allTerm) ? allTerm[0] : "+") : null;
+    const lookups = await countSpfLookups(rec);
+    const notes = [];
+    let tone = "good", finding, meaning;
+
+    if (q === "+") {
+      tone = "bad"; finding = "SPF ends in \"" + allTerm + "\", which approves every server on the internet.";
+      meaning = "This is the same as having no SPF at all: anyone can send email as you and pass the check.";
+      base.fixes.push({ text: "Change the ending of your SPF record from \"" + allTerm + "\" to \"-all\" (or \"~all\" while you confirm every sender is listed).", host: domain, type: "TXT" });
+    } else if (!allTerm && !hasRedirect) {
+      tone = "warn"; finding = "SPF doesn't end with an \"all\" rule.";
+      meaning = "The record lists your senders but never says what to do with everyone else, so mail from unlisted servers isn't rejected.";
+      base.fixes.push({ text: "Add \"-all\" (or \"~all\") to the end of your SPF record.", host: domain, type: "TXT" });
+    } else if (q === "?") {
+      tone = "warn"; finding = "SPF ends in \"?all\" (neutral).";
+      meaning = "Neutral means \"no opinion\" about unlisted servers, so it gives almost no protection.";
+      base.fixes.push({ text: "Change \"?all\" to \"-all\" (or \"~all\") at the end of your SPF record.", host: domain, type: "TXT" });
+    } else if (!receivesMail && q !== "-") {
+      tone = "warn"; finding = "SPF exists but doesn't strictly block senders.";
+      meaning = "If this domain never sends email, it should say so with \"-all\" so receivers reject anything claiming to be from it.";
+      base.fixes.push({ text: "If this domain sends no email at all, replace the SPF record with the one below.", host: domain, type: "TXT", value: "v=spf1 -all" });
+    } else {
+      finding = "SPF is set up" + (q === "-" ? " and strict (-all)." : q === "~" ? " (soft fail, ~all)." : " (via redirect).");
+      meaning = "Other mail servers can check whether a message claiming to be from you came from one of your approved services.";
+    }
+
+    if (lookups.count > 10) {
+      notes.push("About " + lookups.count + " DNS lookups (limit is 10)");
+      finding = tone === "good"
+        ? "SPF needs about " + lookups.count + " DNS lookups; the limit is 10."
+        : finding + " It also needs about " + lookups.count + " DNS lookups; the limit is 10.";
+      tone = "bad";
+      meaning = "Over 10 lookups, many mail servers treat SPF as broken, so your legitimate mail can fail and fakes aren't blocked.";
+      base.fixes.push({ text: "Trim your SPF record to 10 or fewer lookups: remove services you no longer use, drop unneeded \"a\", \"mx\" and \"ptr\" entries, or replace includes with ip4/ip6 ranges.", host: domain, type: "TXT" });
+    } else {
+      notes.push("About " + lookups.count + " of 10 allowed DNS lookups");
+      if (lookups.count >= 9 && tone === "good") meaning += " It's at or near the 10-lookup limit, though, so adding another sending service could break it.";
+    }
+    if (lookups.missing.length) {
+      if (tone === "good") tone = "warn";
+      notes.push("Points to " + lookups.missing.join(", ") + ", which has no SPF record");
+      base.fixes.push({ text: "Your SPF record includes " + lookups.missing.join(", ") + ", which has no SPF record of its own. Remove it or replace it with the provider's current include.", host: domain, type: "TXT" });
+    }
+    if (lookups.errors) notes.push("Some included records couldn't be checked");
+
+    return Object.assign(base, { tone, finding, meaning, raw: rec + "\n\n" + notes.join(". ") + "." });
+  }
+
+  function dmarcCheck(domain, txts, receivesMail) {
+    const host = "_dmarc." + domain;
+    const recs = txts.filter(t => /^v\s*=\s*DMARC1/i.test(t.trim()));
+    const base = { key: "dmarc", title: "Fake-mail policy (DMARC)", raw: recs.length ? recs.join("\n\n") : "(no DMARC record at " + host + ")", fixes: [] };
+    const report = "rua=mailto:dmarc@" + domain;
+    if (!recs.length) {
+      return Object.assign(base, { tone: "bad", finding: "No DMARC record.",
+        meaning: "Nothing tells mail servers to reject email that fakes your domain, so most of it gets delivered. This is the biggest gap for most small businesses.",
+        fixes: [receivesMail
+          ? { text: "Add a DMARC record. Start in monitoring mode so nothing legitimate is blocked, then move to p=quarantine and p=reject once the reports look clean (usually 2 to 4 weeks). Change the report address to a mailbox you actually read.", host, type: "TXT", value: "v=DMARC1; p=none; " + report }
+          : { text: "This domain sends no email, so it's safe to go straight to the strictest policy.", host, type: "TXT", value: "v=DMARC1; p=reject;" }] });
+    }
+    if (recs.length > 1) {
+      return Object.assign(base, { tone: "bad", finding: "More than one DMARC record (" + recs.length + "), which makes DMARC invalid.",
+        meaning: "Mail servers ignore DMARC entirely when there are two records, so your policy isn't being applied.",
+        fixes: [{ text: "Keep one DMARC record at " + host + " and delete the others.", host, type: "TXT" }] });
+    }
+    const tags = {};
+    recs[0].split(";").forEach(part => { const i = part.indexOf("="); if (i > 0) tags[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim(); });
+    const p = (tags.p || "").toLowerCase();
+    const pct = tags.pct !== undefined ? parseInt(tags.pct, 10) : 100;
+    let tone, finding, meaning;
+    if (!["none", "quarantine", "reject"].includes(p)) {
+      tone = "bad"; finding = "DMARC record is missing a valid policy (p=).";
+      meaning = "Without a valid p= setting, mail servers ignore the record.";
+      base.fixes.push({ text: "Fix the DMARC record so it starts with a valid policy.", host, type: "TXT", value: receivesMail ? "v=DMARC1; p=none; " + report : "v=DMARC1; p=reject;" });
+    } else if (p === "none") {
+      tone = "warn"; finding = "DMARC is in monitoring mode only (p=none).";
+      meaning = "You're collecting information, but fake emails using your domain are still delivered normally.";
+      base.fixes.push({ text: receivesMail
+          ? "Once you've confirmed all your real email passes (check the DMARC reports), change p=none to p=quarantine, then p=reject."
+          : "This domain sends no email, so change the policy to reject.",
+        host, type: "TXT", value: receivesMail ? null : "v=DMARC1; p=reject;" });
+    } else {
+      tone = "good";
+      finding = "DMARC is enforcing (p=" + p + ").";
+      meaning = p === "reject"
+        ? "Mail servers are told to refuse email that fakes your domain. This is the strongest setting."
+        : "Mail servers are told to send fakes of your domain to spam. Good protection; p=reject is the next step.";
+      if (!isNaN(pct) && pct < 100) {
+        tone = "warn"; finding += " But only for " + pct + "% of mail.";
+        meaning += " The pct=" + pct + " setting means the rest of the fakes still get through.";
+        base.fixes.push({ text: "Remove pct=" + pct + " from your DMARC record (or set it to 100) so the policy applies to all mail.", host, type: "TXT" });
+      }
+    }
+    if (!tags.rua && receivesMail) {
+      meaning += " No report address is set, so you won't see who is sending as you.";
+      base.fixes.push({ text: "Optional but recommended: add a report address (rua=) to your DMARC record so you get a daily summary of who sends email as you.", host, type: "TXT", value: "add: " + report });
+    }
+    return Object.assign(base, { tone, finding, meaning });
+  }
+
+  const DKIM_SELECTORS = ["google", "selector1", "selector2", "k1", "default", "s1", "s2", "mail", "dkim"];
+  async function dkimCheck(domain, receivesMail) {
+    const results = await Promise.all(DKIM_SELECTORS.map(async sel => {
+      try {
+        const { records } = await getTxt(sel + "._domainkey." + domain);
+        const rec = records.find(r => /(^|;)\s*p\s*=\s*[A-Za-z0-9+/]/.test(r) || (/v\s*=\s*DKIM1/i.test(r) && /p\s*=\s*\S/.test(r)));
+        return rec ? { sel, rec } : null;
+      } catch (e) { return null; }
+    }));
+    const found = results.filter(Boolean);
+    const base = { key: "dkim", title: "Email signatures (DKIM)", fixes: [] };
+    if (found.length) {
+      return Object.assign(base, { tone: "good",
+        finding: "Found for selector" + (found.length > 1 ? "s " : " ") + found.map(f => "\"" + f.sel + "\"").join(", ") + ".",
+        meaning: "Your outgoing email can be signed, which lets receivers prove it really came from you.",
+        raw: found.map(f => f.sel + "._domainkey." + domain + "\n" + f.rec).join("\n\n") });
+    }
+    return Object.assign(base, { tone: "info",
+      finding: "Not found on common selectors (may still exist).",
+      meaning: receivesMail
+        ? "DKIM keys live under a name only your provider knows, so this check can only guess common ones. Worth confirming DKIM signing is turned on in your email admin panel."
+        : "Domains that send no email don't need DKIM.",
+      raw: "Checked: " + DKIM_SELECTORS.map(s => s + "._domainkey." + domain).join("\n         "),
+      fixes: receivesMail ? [{ text: "Confirm DKIM signing is turned on in your email provider's admin console (in Microsoft 365 and Google Workspace it's often off until someone enables it)." }] : [] });
+  }
+
+  function overall(checks) {
+    const tones = checks.map(c => c.tone);
+    if (tones.includes("bad")) return { tone: "bad", label: "At risk", text: "Someone could likely send email that looks like it came from you, and your own email may be more likely to land in spam." };
+    if (tones.includes("warn")) return { tone: "warn", label: "Needs attention", text: "The basics are in place, but there are gaps that let some fake email through or weaken your protection." };
+    return { tone: "good", label: "Protected", text: "Your domain has the main protections against email spoofing in place. Nice work." };
+  }
+
+  /* ---------- Rendering (textContent only: DNS data is untrusted) ---------- */
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) { if (k === "class") n.className = v; else n.setAttribute(k, v); }
+    for (const k of kids) if (k !== null && k !== undefined && k !== false) n.append(k instanceof Node ? k : String(k));
+    return n;
+  }
+  const TONE_LABEL = { good: "Good", warn: "Needs attention", bad: "Problem", info: "For info" };
+
+  function renderCard(c) {
+    const card = el("article", { class: "card tone-" + c.tone, "aria-labelledby": "card-" + c.key },
+      el("div", { class: "card-top" }, el("h3", { id: "card-" + c.key }, c.title), el("span", { class: "badge" }, TONE_LABEL[c.tone])),
+      el("p", { class: "finding" }, c.finding),
+      el("p", { class: "meaning" }, el("span", { class: "visually-hidden" }, "What this means: "), c.meaning));
+    if (c.raw) card.append(el("details", null, el("summary", null, "Show the raw record"), el("pre", { class: "raw" }, c.raw)));
+    return card;
+  }
+
+  function render(domain, checks, receivesMail) {
+    const g = overall(checks);
+    const gradeBox = document.getElementById("grade");
+    gradeBox.replaceChildren(el("div", { class: "grade tone-" + g.tone },
+      el("span", { class: "eyebrow" }, "Result for " + domain),
+      el("h2", null, g.label),
+      el("p", null, g.text + (receivesMail ? "" : " This domain doesn't appear to receive email, but SPF and DMARC still matter: they're what stops scammers sending mail \"from\" it. For a domain that never sends email, use SPF v=spf1 -all and DMARC p=reject."))));
+
+    document.getElementById("cards").replaceChildren(...checks.map(renderCard));
+
+    const fixes = checks.flatMap(c => c.fixes.map(f => Object.assign({ check: c.title, tone: c.tone }, f)));
+    const order = { bad: 0, warn: 1, info: 2, good: 3 };
+    fixes.sort((a, b) => order[a.tone] - order[b.tone]);
+    const fixBox = document.getElementById("fixes");
+    if (!fixes.length) {
+      fixBox.replaceChildren(el("h3", null, "Your fix list"), el("p", { class: "muted" }, "Nothing to fix from what this check can see. To go further, confirm DKIM signing is on for every service that sends as you, and keep an eye on DMARC reports."));
+    } else {
+      fixBox.replaceChildren(el("h3", null, "Your fix list"),
+        el("p", { class: "muted" }, "Most important first. These are DNS changes made wherever your domain is managed (GoDaddy, Cloudflare, Squarespace, Network Solutions and so on)."),
+        el("ol", null, ...fixes.map(f => el("li", null,
+          el("span", null, f.text),
+          f.host ? el("span", { class: "where" }, (f.type || "TXT") + " record at ", el("code", null, f.host)) : null,
+          f.value ? el("pre", { class: "raw" }, f.value) : null))));
+    }
+
+    const subject = encodeURIComponent("Email security fix for " + domain);
+    const body = encodeURIComponent("Hi Trevor,\n\nI ran the email check on " + domain + " (result: " + g.label + ") and would like it fixed.\n\n");
+    for (const id of ["cta-mail", "cta-mail-2"]) document.getElementById(id).href = "mailto:hello@trevorlougy.com?subject=" + subject + "&body=" + body;
+    return g;
+  }
+
+  /* ---------- Main ---------- */
+  const form = document.getElementById("check-form");
+  const input = document.getElementById("domain");
+  const btn = document.getElementById("check-btn");
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+  let running = false;
+
+  function setStatus(msg, isError) { status.textContent = msg; status.classList.toggle("error", !!isError); }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (running) return;
+    const domain = normalizeDomain(input.value);
+    if (!domain) {
+      setStatus("That doesn't look like a domain. Try something like yourbusiness.com.", true);
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    input.value = domain;
+    running = true; btn.disabled = true; btn.textContent = "Checking…";
+    results.hidden = true; results.setAttribute("aria-busy", "true");
+    setStatus("Checking " + domain + "…");
+    try {
+      const mxAns = await dnsQuery(domain, "MX");
+      if (mxAns.Status === 3) {
+        setStatus("We couldn't find " + domain + " in DNS. Check the spelling and try again.", true);
+        return;
+      }
+      const mxAll = parseMx(answersOf(mxAns, "MX"));
+      const nullMx = mxAll.length === 1 && (mxAll[0].host === "" || mxAll[0].host === ".");
+      const mx = nullMx ? [] : mxAll.filter(r => r.host && r.host !== ".");
+      const receivesMail = mx.length > 0;
+      const provider = detectProvider(mx);
+
+      const [apexTxt, dmarcTxt] = await Promise.all([getTxt(domain), getTxt("_dmarc." + domain)]);
+      const [spf, dkim] = await Promise.all([spfCheck(domain, apexTxt.records, receivesMail, provider), dkimCheck(domain, receivesMail)]);
+      const checks = [mxCheck(mxAns.Status, mx, nullMx, provider), spf, dmarcCheck(domain, dmarcTxt.records, receivesMail), dkim];
+
+      const g = render(domain, checks, receivesMail);
+      const problems = checks.filter(c => c.tone === "bad" || c.tone === "warn").length;
+      results.hidden = false;
+      setStatus("Done. " + domain + ": " + g.label + (problems ? ", " + problems + " item" + (problems > 1 ? "s" : "") + " to look at." : "."));
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    } catch (e) {
+      setStatus("The DNS lookup didn't work (" + (e && e.message ? e.message : "network error") + "). Check your connection or try again in a minute.", true);
+    } finally {
+      running = false; btn.disabled = false; btn.textContent = "Check";
+      results.removeAttribute("aria-busy");
+    }
+  });
+})();
+</script>
+</body>
+</html>
